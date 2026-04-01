@@ -54,21 +54,27 @@ export function startCommand() {
     .option('--mcp-only', 'Start MCP server only (stdio mode)')
     .option('--no-web', 'Disable web UI static serving')
     .action(async (opts) => {
-      log.heading('OpenDocuments Server')
       if (opts.mcpOnly) {
-        log.wait('Starting MCP server (stdio mode)...')
+        // For MCP mode, set silent mode to keep stdout clean for JSON-RPC
+        process.env.OPENDOCUMENTS_SILENT = 'true'
+
         let ctx: Awaited<ReturnType<typeof bootstrap>>
         try {
           ctx = await bootstrap()
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err)
+          // Restore normal logging before printing error
+          delete process.env.OPENDOCUMENTS_SILENT
           log.fail(`Failed to bootstrap: ${message}`)
           printBootstrapHelp(message)
           process.exit(1)
         }
+
         await startMCPServer(ctx)
         return
       }
+
+      log.heading('OpenDocuments Server')
       log.wait('Bootstrapping...')
       let ctx: Awaited<ReturnType<typeof bootstrap>>
       try {
